@@ -866,7 +866,7 @@
 
     <h1>
       기호 O번
-      <span class="name">OOO</span>
+      <span class="name">김하은</span>
     </h1>
     <p class="hero-subtitle">여러분의 웃음을 책임질 역대급 반장 후보!</p>
   </div>
@@ -892,7 +892,7 @@
         </p>
         <p style="margin-top:1rem;">그게 누구냐고요~?</p>
         <p class="highlight" style="margin-top:0.6rem;">
-          바로 접니다! 기호 O번 김하은은! 🎤✨
+          바로 접니다! 기호 O번 김하은! 🎤✨
         </p>
       </div>
     </div>
@@ -992,7 +992,7 @@
 <section class="vote-section" id="vote">
   <p class="vote-label">하트를 눌러 응원해 주세요~!</p>
   <button class="vote-btn" id="voteBtn">
-    💗 OOO에게 응원 보내기!
+    💗 김하은에게 응원 보내기!
   </button>
   <div class="vote-count" id="voteCount"></div>
   <div class="vote-result" id="voteResult"></div>
@@ -1012,7 +1012,7 @@
 
 <!-- ===== 푸터 ===== -->
 <footer class="footer">
-  <p>기호 O번 OOO를 <span class="heart">♥</span> 응원해 주셔서 감사합니다!</p>
+  <p>기호 O번 김하은을 <span class="heart">♥</span> 응원해 주셔서 감사합니다!</p>
   <p style="margin-top:0.5rem;">🌸 4학년 O반 반장선거 2026 🌸</p>
 </footer>
 
@@ -1153,98 +1153,76 @@
     voteResult.classList.add('show');
   });
 
-  // 뮤직 플레이어 (Web Audio API 멜로디)
+  // 뮤직 플레이어 (Web Audio API 오르골 멜로디)
   const musicBtn = document.getElementById('musicBtn');
   const musicLabel = document.getElementById('musicLabel');
   let audioCtx = null;
   let isPlaying = false;
-  let melodyTimeout = [];
+  let loopTimer = null;
+  let masterGain = null;
 
-  function createMelody() {
-    if (audioCtx) audioCtx.close();
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const noteFreqs = {
+    'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,
+    'G4':392.00,'A4':440.00,'B4':493.88,
+    'C5':523.25,'D5':587.33,'E5':659.25,'F5':698.46,
+    'G5':783.99,'A5':880.00,'B5':987.77,'C6':1046.50
+  };
 
-    const tempo = 140;
-    const beatLen = 60 / tempo;
+  const melody = [
+    'C5','C5','G5','G5','A5','A5','G5','.',
+    'F5','F5','E5','E5','D5','D5','C5','.',
+    'G5','G5','F5','F5','E5','E5','D5','.',
+    'G5','G5','F5','F5','E5','E5','D5','.',
+    'C5','C5','G5','G5','A5','A5','G5','.',
+    'F5','F5','E5','E5','D5','D5','C5','.'
+  ];
 
-    // 밝고 경쾌한 멜로디 (C major - 동요풍)
-    const melody = [
-      // "반짝반짝 작은별" 스타일 밝은 멜로디
-      { note: 'C5', dur: 0.5 }, { note: 'C5', dur: 0.5 },
-      { note: 'G5', dur: 0.5 }, { note: 'G5', dur: 0.5 },
-      { note: 'A5', dur: 0.5 }, { note: 'A5', dur: 0.5 },
-      { note: 'G5', dur: 1.0 },
-      { note: 'F5', dur: 0.5 }, { note: 'F5', dur: 0.5 },
-      { note: 'E5', dur: 0.5 }, { note: 'E5', dur: 0.5 },
-      { note: 'D5', dur: 0.5 }, { note: 'D5', dur: 0.5 },
-      { note: 'C5', dur: 1.0 },
-      { note: 'G5', dur: 0.5 }, { note: 'G5', dur: 0.5 },
-      { note: 'F5', dur: 0.5 }, { note: 'F5', dur: 0.5 },
-      { note: 'E5', dur: 0.5 }, { note: 'E5', dur: 0.5 },
-      { note: 'D5', dur: 1.0 },
-      { note: 'G5', dur: 0.5 }, { note: 'G5', dur: 0.5 },
-      { note: 'F5', dur: 0.5 }, { note: 'F5', dur: 0.5 },
-      { note: 'E5', dur: 0.5 }, { note: 'E5', dur: 0.5 },
-      { note: 'D5', dur: 1.0 },
-      { note: 'C5', dur: 0.5 }, { note: 'C5', dur: 0.5 },
-      { note: 'G5', dur: 0.5 }, { note: 'G5', dur: 0.5 },
-      { note: 'A5', dur: 0.5 }, { note: 'A5', dur: 0.5 },
-      { note: 'G5', dur: 1.0 },
-      { note: 'F5', dur: 0.5 }, { note: 'F5', dur: 0.5 },
-      { note: 'E5', dur: 0.5 }, { note: 'E5', dur: 0.5 },
-      { note: 'D5', dur: 0.5 }, { note: 'D5', dur: 0.5 },
-      { note: 'C5', dur: 1.5 },
-    ];
+  function playMelody() {
+    if (!audioCtx || audioCtx.state === 'closed') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.25;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    const noteFreqs = {
-      'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
-      'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
-      'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46,
-      'G5': 783.99, 'A5': 880.00, 'B5': 987.77, 'C6': 1046.50,
-    };
+    const beatSec = 60 / 160;
+    let t = audioCtx.currentTime + 0.05;
 
-    function playNote(freq, startTime, duration) {
-      // 메인 톤 (사인파 - 부드럽고 귀여운 소리)
+    melody.forEach(note => {
+      if (note === '.') { t += beatSec; return; }
+      const freq = noteFreqs[note];
+      if (!freq) { t += beatSec * 0.5; return; }
+
       const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const g = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, startTime);
-      gain.gain.linearRampToValueAtTime(0.15, startTime + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.08, startTime + duration * 0.5);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.95);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + duration);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.18, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + beatSec * 0.45);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(t);
+      osc.stop(t + beatSec * 0.5);
 
-      // 하모닉 (삼각파 - 오르골 느낌)
       const osc2 = audioCtx.createOscillator();
-      const gain2 = audioCtx.createGain();
+      const g2 = audioCtx.createGain();
       osc2.type = 'triangle';
       osc2.frequency.value = freq * 2;
-      gain2.gain.setValueAtTime(0, startTime);
-      gain2.gain.linearRampToValueAtTime(0.04, startTime + 0.02);
-      gain2.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.6);
-      osc2.connect(gain2);
-      gain2.connect(audioCtx.destination);
-      osc2.start(startTime);
-      osc2.stop(startTime + duration);
-    }
+      g2.gain.setValueAtTime(0.001, t);
+      g2.gain.linearRampToValueAtTime(0.05, t + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + beatSec * 0.3);
+      osc2.connect(g2);
+      g2.connect(masterGain);
+      osc2.start(t);
+      osc2.stop(t + beatSec * 0.5);
 
-    let time = audioCtx.currentTime + 0.1;
-    melody.forEach(n => {
-      const freq = noteFreqs[n.note];
-      const dur = n.dur * beatLen;
-      if (freq) playNote(freq, time, dur);
-      time += dur;
+      t += beatSec * 0.5;
     });
 
-    const totalDuration = melody.reduce((s, n) => s + n.dur * beatLen, 0);
-    const t = setTimeout(() => {
-      if (isPlaying) createMelody();
-    }, totalDuration * 1000);
-    melodyTimeout.push(t);
+    const totalMs = melody.length * beatSec * 0.5 * 1000;
+    loopTimer = setTimeout(() => { if (isPlaying) playMelody(); }, totalMs);
   }
 
   musicBtn.addEventListener('click', () => {
@@ -1253,15 +1231,14 @@
       musicBtn.classList.add('playing');
       musicBtn.innerHTML = '🎶<div class="music-notes"><span class="music-note">♪</span><span class="music-note">♫</span><span class="music-note">♪</span></div>';
       musicLabel.textContent = '🎶 재생 중~';
-      createMelody();
+      playMelody();
     } else {
       isPlaying = false;
       musicBtn.classList.remove('playing');
       musicBtn.innerHTML = '🎵<div class="music-notes"><span class="music-note">♪</span><span class="music-note">♫</span><span class="music-note">♪</span></div>';
       musicLabel.textContent = '🎵 노래 듣기!';
-      melodyTimeout.forEach(t => clearTimeout(t));
-      melodyTimeout = [];
-      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+      if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close(); audioCtx = null; }
     }
   });
 
