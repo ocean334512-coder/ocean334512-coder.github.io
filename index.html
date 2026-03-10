@@ -932,20 +932,21 @@
 
   <div class="promise-card">
     <div class="promise-top">
-      <div class="promise-emoji">✨</div>
+      <div class="promise-emoji">📝</div>
       <div class="promise-top-text">
         <div class="num">약속 둘</div>
-        <h3>깨끗한 교실, '1분 번개 정리' 타임</h3>
+        <h3>숙제 고민 해결사, '알림장 톡톡' 게시</h3>
       </div>
     </div>
     <div class="promise-bottom">
       <p>
-        청소 시간이 너무 길면 힘들죠? 점심시간 끝나기 1분 전,
-        다 같이 신나는 노래 한 곡을 틀고 <strong>'번개 정리'</strong>를 하는
-        문화를 만들고 싶어요! 짧고 굵게~
-        우리 교실을 호텔처럼 만들어 봅시다 🏨
+        4학년은 과목이 늘어나면서 숙제나 준비물을 깜빡하는 친구들이 꼭 생기죠!
+        매일 종례 시간이 끝나면, 제가 칠판 한 구석에
+        <strong>'오늘의 핵심 숙제'</strong>와 <strong>'내일 필수 준비물'</strong>을
+        아주 크게, 눈에 띄게 다시 적어두겠습니다.
+        깜빡해서 선생님께 혼나는 친구가 단 한 명도 없도록 제가 챙기겠습니다! 📋✨
       </p>
-      <div class="promise-tag">🎵 신나는 노래 한 곡 + 1분 번개 정리!</div>
+      <div class="promise-tag">📌 매일 종례 후 칠판에 숙제 & 준비물 크게 게시!</div>
     </div>
   </div>
 
@@ -1153,94 +1154,170 @@
     voteResult.classList.add('show');
   });
 
-  // 뮤직 플레이어 (Web Audio API 오르골 멜로디)
+  // 뮤직 플레이어 (고급 피아노 오르골 멜로디 + 자동재생)
   const musicBtn = document.getElementById('musicBtn');
   const musicLabel = document.getElementById('musicLabel');
   let audioCtx = null;
   let isPlaying = false;
   let loopTimer = null;
   let masterGain = null;
+  let reverbGain = null;
 
-  const noteFreqs = {
-    'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,
-    'G4':392.00,'A4':440.00,'B4':493.88,
-    'C5':523.25,'D5':587.33,'E5':659.25,'F5':698.46,
-    'G5':783.99,'A5':880.00,'B5':987.77,'C6':1046.50
+  const NF = {
+    'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,'G4':392.00,
+    'A4':440.00,'B4':493.88,'C5':523.25,'D5':587.33,'E5':659.25,
+    'F5':698.46,'G5':783.99,'A5':880.00,'B5':987.77,'C6':1046.50,
+    'D6':1174.66,'E6':1318.51,'F6':1396.91,'G6':1567.98
   };
 
-  const melody = [
-    'C5','C5','G5','G5','A5','A5','G5','.',
-    'F5','F5','E5','E5','D5','D5','C5','.',
-    'G5','G5','F5','F5','E5','E5','D5','.',
-    'G5','G5','F5','F5','E5','E5','D5','.',
-    'C5','C5','G5','G5','A5','A5','G5','.',
-    'F5','F5','E5','E5','D5','D5','C5','.'
+  // 캐논 변주 + 밝은 동요풍 피아노 멜로디
+  const melodyData = [
+    // Part A: 밝은 도입부 (캐논풍)
+    {n:'E5',d:1},{n:'D5',d:1},{n:'C5',d:1},{n:'B4',d:1},
+    {n:'A4',d:1},{n:'G4',d:1},{n:'A4',d:1},{n:'B4',d:1},
+    // Part B: 화사한 상승
+    {n:'C5',d:0.75},{n:'E5',d:0.25},{n:'D5',d:0.75},{n:'F5',d:0.25},
+    {n:'E5',d:0.75},{n:'G5',d:0.25},{n:'F5',d:0.5},{n:'E5',d:0.5},
+    {n:'D5',d:0.75},{n:'C5',d:0.25},{n:'B4',d:0.5},{n:'C5',d:0.5},
+    {n:'D5',d:1},{n:'.',d:0.5},{n:'G4',d:0.5},
+    // Part C: 반짝이는 고음부
+    {n:'E5',d:0.5},{n:'F5',d:0.5},{n:'G5',d:1},
+    {n:'A5',d:0.5},{n:'G5',d:0.5},{n:'F5',d:0.5},{n:'E5',d:0.5},
+    {n:'D5',d:0.5},{n:'E5',d:0.5},{n:'F5',d:1},
+    {n:'E5',d:0.5},{n:'D5',d:0.5},{n:'C5',d:1},
+    // Part D: 감성적 마무리
+    {n:'A4',d:0.5},{n:'B4',d:0.5},{n:'C5',d:0.75},{n:'E5',d:0.25},
+    {n:'D5',d:0.5},{n:'C5',d:0.5},{n:'B4',d:1},
+    {n:'C5',d:0.5},{n:'D5',d:0.5},{n:'E5',d:0.75},{n:'G5',d:0.25},
+    {n:'F5',d:0.5},{n:'E5',d:0.5},{n:'D5',d:0.5},{n:'C5',d:0.5},
+    // Part E: 밝은 피날레
+    {n:'G5',d:0.5},{n:'F5',d:0.25},{n:'E5',d:0.25},{n:'F5',d:0.5},{n:'G5',d:0.5},
+    {n:'A5',d:0.75},{n:'G5',d:0.25},{n:'F5',d:0.5},{n:'E5',d:0.5},
+    {n:'D5',d:0.5},{n:'E5',d:0.5},{n:'C5',d:1.5},{n:'.',d:0.5},
+    // 코다: 여운
+    {n:'E5',d:0.5},{n:'G5',d:0.5},{n:'C6',d:1.5},{n:'.',d:1},
   ];
+
+  // 왼손 반주 (코드 베이스)
+  const bassData = [
+    {n:'C4',d:2},{n:'G4',d:2},{n:'A4',d:2},{n:'E4',d:2},
+    {n:'F4',d:2},{n:'C4',d:2},{n:'F4',d:2},{n:'G4',d:2},
+    {n:'C4',d:2},{n:'F4',d:2},{n:'G4',d:2},{n:'C4',d:2},
+    {n:'A4',d:2},{n:'F4',d:2},{n:'G4',d:2},{n:'C4',d:2},
+    {n:'F4',d:2},{n:'G4',d:2},{n:'C5',d:3},{n:'.',d:1},
+    {n:'C4',d:2},{n:'C5',d:2.5},{n:'.',d:1},
+  ];
+
+  function createReverb(ctx) {
+    const convolver = ctx.createConvolver();
+    const rate = ctx.sampleRate;
+    const length = rate * 1.5;
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
+      }
+    }
+    convolver.buffer = impulse;
+    return convolver;
+  }
+
+  function playNote(freq, startTime, duration, type, vol) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const attack = Math.min(0.02, duration * 0.1);
+    g.gain.setValueAtTime(0.001, startTime);
+    g.gain.linearRampToValueAtTime(vol, startTime + attack);
+    g.gain.setValueAtTime(vol * 0.8, startTime + attack + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.92);
+    osc.connect(g);
+    g.connect(masterGain);
+    g.connect(reverbGain);
+    osc.start(startTime);
+    osc.stop(startTime + duration);
+  }
 
   function playMelody() {
     if (!audioCtx || audioCtx.state === 'closed') {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.25;
+      masterGain.gain.value = 0.2;
       masterGain.connect(audioCtx.destination);
+      const reverb = createReverb(audioCtx);
+      reverbGain = audioCtx.createGain();
+      reverbGain.gain.value = 0.15;
+      reverbGain.connect(reverb);
+      reverb.connect(audioCtx.destination);
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    const beatSec = 60 / 160;
-    let t = audioCtx.currentTime + 0.05;
+    const tempo = 120;
+    const beatSec = 60 / tempo;
+    let t = audioCtx.currentTime + 0.1;
 
-    melody.forEach(note => {
-      if (note === '.') { t += beatSec; return; }
-      const freq = noteFreqs[note];
-      if (!freq) { t += beatSec * 0.5; return; }
-
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.18, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + beatSec * 0.45);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(t);
-      osc.stop(t + beatSec * 0.5);
-
-      const osc2 = audioCtx.createOscillator();
-      const g2 = audioCtx.createGain();
-      osc2.type = 'triangle';
-      osc2.frequency.value = freq * 2;
-      g2.gain.setValueAtTime(0.001, t);
-      g2.gain.linearRampToValueAtTime(0.05, t + 0.01);
-      g2.gain.exponentialRampToValueAtTime(0.001, t + beatSec * 0.3);
-      osc2.connect(g2);
-      g2.connect(masterGain);
-      osc2.start(t);
-      osc2.stop(t + beatSec * 0.5);
-
-      t += beatSec * 0.5;
+    melodyData.forEach(item => {
+      const dur = item.d * beatSec;
+      if (item.n !== '.') {
+        const freq = NF[item.n];
+        if (freq) {
+          playNote(freq, t, dur, 'sine', 0.22);
+          playNote(freq * 2, t, dur * 0.5, 'sine', 0.04);
+          playNote(freq * 3, t, dur * 0.3, 'sine', 0.015);
+        }
+      }
+      t += dur;
     });
 
-    const totalMs = melody.length * beatSec * 0.5 * 1000;
-    loopTimer = setTimeout(() => { if (isPlaying) playMelody(); }, totalMs);
+    let tb = audioCtx.currentTime + 0.1;
+    bassData.forEach(item => {
+      const dur = item.d * beatSec;
+      if (item.n !== '.') {
+        const freq = NF[item.n];
+        if (freq) {
+          playNote(freq * 0.5, tb, dur, 'triangle', 0.08);
+          playNote(freq, tb, dur * 0.7, 'sine', 0.05);
+        }
+      }
+      tb += dur;
+    });
+
+    const totalMs = melodyData.reduce((s, i) => s + i.d, 0) * beatSec * 1000;
+    loopTimer = setTimeout(() => { if (isPlaying) playMelody(); }, totalMs + 500);
   }
 
-  musicBtn.addEventListener('click', () => {
-    if (!isPlaying) {
-      isPlaying = true;
-      musicBtn.classList.add('playing');
-      musicBtn.innerHTML = '🎶<div class="music-notes"><span class="music-note">♪</span><span class="music-note">♫</span><span class="music-note">♪</span></div>';
-      musicLabel.textContent = '🎶 재생 중~';
-      playMelody();
-    } else {
-      isPlaying = false;
-      musicBtn.classList.remove('playing');
-      musicBtn.innerHTML = '🎵<div class="music-notes"><span class="music-note">♪</span><span class="music-note">♫</span><span class="music-note">♪</span></div>';
-      musicLabel.textContent = '🎵 노래 듣기!';
-      if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
-      if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close(); audioCtx = null; }
-    }
-  });
+  function startMusic() {
+    if (isPlaying) return;
+    isPlaying = true;
+    musicBtn.classList.add('playing');
+    musicBtn.innerHTML = '🔊<div class="music-notes"><span class="music-note">♪</span><span class="music-note">♫</span><span class="music-note">♪</span></div>';
+    musicLabel.textContent = '🎶 재생 중~';
+    playMelody();
+  }
+
+  function stopMusic() {
+    isPlaying = false;
+    musicBtn.classList.remove('playing');
+    musicBtn.innerHTML = '🔇<div class="music-notes"><span class="music-note">♪</span><span class="music-note">♫</span><span class="music-note">♪</span></div>';
+    musicLabel.textContent = '🎵 노래 듣기';
+    if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+    if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close(); audioCtx = null; }
+  }
+
+  musicBtn.addEventListener('click', () => { isPlaying ? stopMusic() : startMusic(); });
+
+  // 자동재생: 첫 클릭/터치/스크롤 시 음악 시작
+  function autoPlay() {
+    startMusic();
+    document.removeEventListener('click', autoPlay);
+    document.removeEventListener('touchstart', autoPlay);
+    document.removeEventListener('scroll', autoPlay);
+  }
+  document.addEventListener('click', autoPlay, { once: true });
+  document.addEventListener('touchstart', autoPlay, { once: true });
+  document.addEventListener('scroll', autoPlay, { once: true });
 
   // 커서 하트 트레일
   let lastTrail = 0;
